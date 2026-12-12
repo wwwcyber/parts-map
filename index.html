@@ -338,6 +338,7 @@ dialog.bs[open]{animation:sRt .24s var(--ez) both}dialog.bs.closing{animation:sR
 .stips{display:grid;gap:8px;padding-top:6px}.stips p{margin:0;font-size:14px;line-height:1.45}
 .sw button.wht{box-shadow:inset 0 0 0 1px var(--line)}
 .sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+#pop textarea{min-height:76px;flex:none}
 </style>
 </head>
 <body>
@@ -979,7 +980,7 @@ function openSelfPop(pt){const el=$('#pop'),mob=innerWidth<980;el.classList.togg
   <p class="hint" style="margin:0">Tap what’s here right now. It’s saved with the time${m?` (${esc(new Date(m.at).toLocaleTimeString([],{timeStyle:'short'}))}, ${esc(sessLabel(m.session))})`:''}, under Sessions, Self check-in.</p>
   ${qrow('The 8 Cs',CS.slice(0,8))}${qrow('The 5 Ps',CS.slice(8))}
   <textarea id="sfNote" rows="2" placeholder="What else is here? (optional)"${ro?' disabled':''}>${esc(m?m.note:'')}</textarea>
-  <details class="opt" data-k="selftips"><summary>Ways back to Self</summary><div class="stips">${SELFTIPS.map(([h,b])=>`<p><b>${esc(h)}.</b> ${esc(b)}</p>`).join('')}</div></details>
+  <details class="opt" data-k="selftips"><summary>Ways back to Self</summary><div class="stips">${SELFTIPS.map(([h,b])=>`<p><b>${esc(h)}${/[?.!]$/.test(h)?'':'.'}</b> ${esc(b)}</p>`).join('')}</div></details>
   <div><span class="fl">Colour</span><div class="sw" id="sfSw">${selfOpts().map(o=>`<button type="button" data-k="${esc(o.k)}" aria-pressed="${cu===o.k}" aria-label="${esc(nm[o.k]||'Colour '+o.c)}" title="${esc(nm[o.k]||'')}" class="${o.k==='white'?'wht':''}" style="background:${o.c}"></button>`).join('')}</div></div>
   <div><button type="button" id="sfAll">All Self check-ins</button></div>`;
   $('#sfX').onclick=closePop;
@@ -1074,7 +1075,9 @@ svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set
   else if(gest.type==='link'){gest.w=toW(e);req()}
   else if(gest.type==='box'){gest.w1=toW(e);req()}
   else if(gest.type==='pan'&&gest.moved>4){vp.tx=gest.tx0+e.clientX-gest.sx;vp.ty=gest.ty0+e.clientY-gest.sy;vp.touched=true;applyVP()}});
-function endPtr(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);clearLP();const g=gest;
+/* a touch that opens a panel must not also tap whatever the panel puts under the finger */
+let tapGuard=0;document.addEventListener('click',e=>{if(Date.now()<tapGuard&&!(e.target.closest&&e.target.closest('#map'))){e.preventDefault();e.stopPropagation()}},true);
+function endPtr(e){if(!ptrs.has(e.pointerId))return;if(e.pointerType!=='mouse')tapGuard=Date.now()+450;ptrs.delete(e.pointerId);clearLP();const g=gest;
   if(!g)return;if(g.type==='pinch'){if(ptrs.size<2)gest=null;return}if(g.type==='psize'){gest=null;endScale(g.id,g.s0);return}gest=null;const bb=box.getBoundingClientRect(),pt={x:e.clientX-bb.left,y:e.clientY-bb.top};if(e.type==='pointercancel'){drawMap();return}
   if(g.type==='node'){if(g.dragged){touchedPos();tipDone('move');drawMap();return}
     if(linkFrom){finishLink(g.id,pt);return}
