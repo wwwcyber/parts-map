@@ -165,7 +165,7 @@ details.more{margin-top:8px}details.more summary{cursor:pointer;min-height:36px;
 .ev{font-size:14px;padding:3px 0}.ev.u{text-decoration:line-through;opacity:.6}.ev time{color:var(--mute);font-size:12px;margin-right:6px}
 .spark{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute)}.spark svg{display:block;width:130px;height:32px}
 @media (min-width:980px){#sheet{position:fixed;right:max(16px,calc((100vw - 1480px)/2 + 16px));top:64px;width:410px;height:min(860px,calc(100dvh - 64px - var(--dockh,70px) - 12px));z-index:15;box-shadow:0 24px 60px -20px #000a}#sheet.full{height:min(860px,calc(100dvh - 64px - var(--dockh,70px) - 12px))}#sheet .grab{display:none!important}}
-@media (max-width:979px){#sheet{position:fixed;inset:0;height:auto;z-index:20;border-radius:0;border:0;padding-top:env(safe-area-inset-top)}#sheet.full{height:auto}body.sheetopen{overflow:hidden}#sheet .grab{display:none!important}#shX{white-space:nowrap}
+@media (max-width:979px){#sheet{position:fixed;inset:0;height:auto;z-index:20;border-radius:0;border:0;padding-top:env(safe-area-inset-top)}#sheet.full{height:auto}body.sheetopen{overflow:hidden}#sheet .grab{display:none!important}.sh-h input{flex:1 1 auto;min-width:0}#shX{white-space:nowrap;flex:none;display:inline-flex;align-items:center;justify-content:center;text-align:center;padding:0 14px;min-width:auto}
  #pop.thpop{position:fixed;inset:0;width:auto;max-height:none;height:auto;border-radius:0;border:0;z-index:20;left:0!important;top:0!important;align-content:start;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
  .grab{display:block;width:100%;min-height:22px;border:0;background:transparent;padding:0;position:relative}.grab::after{content:"";position:absolute;left:50%;top:8px;width:44px;height:5px;border-radius:3px;background:var(--line);transform:translateX(-50%)}}
 </style>
@@ -1084,7 +1084,7 @@ $('#bNow').onclick=()=>{view={mode:'live',a:null,b:'now'};renderTimeline();drawM
 /* ================= part sheet ================= */
 let sTab='details',showOther=false,inT=null;
 const sheet=$('#sheet');
-function openSheet(id,tab){if(!part(id))return;tipDone('open');if(openId!==id)showOther=false;openId=id;if(tab)sTab=tab;clearTimeout(shOutT);shOutT=null;sheet.classList.remove('closing');sheet.hidden=false;$('#ws').classList.add('open');$('#shX').textContent=innerWidth<980?'‹ Back':'Close';document.body.classList.toggle('sheetopen',innerWidth<980);sheet.scrollTop=0;renderSheet()}
+function openSheet(id,tab){if(!part(id))return;tipDone('open');if(openId!==id)showOther=false;openId=id;if(tab)sTab=tab;clearTimeout(shOutT);shOutT=null;sheet.classList.remove('closing');sheet.hidden=false;$('#ws').classList.add('open');$('#shX').textContent=innerWidth<980?'Save and back':'Close';document.body.classList.toggle('sheetopen',innerWidth<980);sheet.scrollTop=0;renderSheet()}
 let shOutT=null;function closeSheet(){openId=null;const done=()=>{shOutT=null;sheet.classList.remove('closing');if(openId)return;sheet.hidden=true;sheet.classList.remove('full');$('#ws').classList.remove('open');document.body.classList.remove('sheetopen')};clearTimeout(shOutT);if(sheet.hidden||reduceMo()){done();return}sheet.classList.add('closing');shOutT=setTimeout(done,160)}
 $('#shX').onclick=closeSheet;
 $('#grab').onclick=()=>sheet.classList.toggle('full');
