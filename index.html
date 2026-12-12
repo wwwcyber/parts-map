@@ -149,6 +149,11 @@ dialog.bs,dialog.bs.wide{width:100%;max-width:100%;margin:auto 0 0;border-radius
 #sb{padding:12px;display:grid;gap:12px;overflow:auto;flex:1}
 #sb label>span,#sb .fl{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
 #sb h4{font-size:17px;margin-top:4px}
+.apg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.apg button{min-height:42px;font-size:14px;padding:0 8px;border-radius:12px}.apg button:last-child:nth-child(odd){grid-column:1/-1}.apg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:transparent;font-weight:600}
+.lvl{margin-top:12px}.lvh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.lvh .fl{margin-bottom:6px!important}.lvh small{font-size:12px;color:var(--mute)}
+.lvb{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.lvb button{min-height:42px;padding:0;border-radius:10px;font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+.lvb button.on{background:color-mix(in srgb,var(--acc) 26%,var(--card));color:var(--ink);border-color:transparent}.lvb button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:transparent;font-weight:600}
+.lve{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
 .box{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px}
 .srow{display:grid;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
@@ -1010,6 +1015,7 @@ $$('.sh-t button').forEach(b=>b.onclick=()=>{sTab=b.dataset.st;$('#sb').scrollTo
 const opt=(v,t,c)=>`<option value="${esc(v)}"${v===c?' selected':''}>${esc(t)}</option>`;
 const F=(label,f,val,k)=>k==='area'?`<label><span>${label}</span><textarea data-f="${f}" rows="2">${esc(val)}</textarea></label>`:k==='lines'?`<label><span>${label}</span><textarea data-f="${f}" data-k="lines" rows="2" placeholder="One per line">${esc((val||[]).join('\n'))}</textarea></label>`:k==='csv'?`<label><span>${label}</span><input data-f="${f}" data-k="csv" value="${esc((val||[]).join(', '))}" placeholder="Separate with commas"></label>`:`<label><span>${label}</span><input data-f="${f}" value="${esc(val)}"></label>`;
 function figIcon(k){const v=SHAPES[k];if(!v)return '<circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="9"/>';const vb=(v.vb||'0 0 100 100').split(' ').map(Number),sc=100/Math.max(vb[2],vb[3]);return `<g transform="translate(${(50-vb[2]*sc/2-vb[0]*sc).toFixed(1)} ${(50-vb[3]*sc/2-vb[1]*sc).toFixed(1)}) scale(${sc.toFixed(3)})"><path d="${v.f}" fill="currentColor"/>${v.h?`<path class="cut" d="${v.h}"/>`:''}</g>`}
+function lvlHTML(k,lab,hint,val,lo,hi){val=+val||0;return `<div class="lvl"><div class="lvh"><span class="fl">${lab}</span><small>${hint}</small></div><div class="lvb" role="group" aria-label="${lab}">${[0,1,2,3,4,5].map(n=>`<button type="button" data-a="lvl" data-k="${k}" data-v="${n}" aria-pressed="${n===val}"${n<val?' class="on"':''}>${n}</button>`).join('')}</div><div class="lve"><span>${lo}</span><span>${hi}</span></div></div>`}
 function detailsHTML(p){const ro=view.mode!=='live';
   const rels=S.relations.filter(r=>r.from===p.id||r.to===p.id);
   const sa=(a,v,cur,lab,x)=>`<button type="button" data-a="${a}" data-v="${esc(v)}" aria-pressed="${v===cur}"${x||''}>${lab}</button>`;
@@ -1039,8 +1045,8 @@ function detailsHTML(p){const ro=view.mode!=='live';
     ${b.status==='released'?`<div class="seg sm" role="group" aria-label="Released via"><span style="font-size:13px;color:var(--mute);align-self:center;margin-right:4px">Released via</span>${['light','water','fire','earth','air','other'].map(k=>bs('releasedVia',k,cap(k))).join('')}</div>`:''}
     <div><button type="button" class="del" data-a="rmB" data-v="${esc(b.id)}" style="min-height:36px">Remove</button></div></div>`}).join('')||'<p class="sub" style="margin:0">None noted yet.</p>'}<div><button type="button" data-a="addB">Add a burden</button></div></div>
   <h4 class="sec">Pacing</h4>
-  <div><span class="fl">Approach</span><div class="chips">${Object.entries(APPROACH).map(([k,v])=>sa('appr',k,p.approach,esc(v),' class="chip"')).join('')}</div></div>
-  <div class="two"><label><span>Activation lately: ${p.activation}/5</span><input type="range" min="0" max="5" data-f="activation" value="${p.activation}"></label><label><span>How hidden: ${p.depth}/5</span><input type="range" min="0" max="5" data-f="depth" value="${p.depth}"></label></div>
+  <div><span class="fl">Approach</span><div class="apg" role="group" aria-label="Approach">${Object.entries(APPROACH).map(([k,v])=>sa('appr',k,p.approach,esc(v))).join('')}</div></div>
+  ${lvlHTML('activation','Activation lately','Sets its size on the map',p.activation,'Quiet','Very active')}${lvlHTML('depth','How hidden','Sets how faint it looks on the map',p.depth,'Out front','Deeply hidden')}
   <h4 class="sec">Links</h4>
   <div class="box">${rels.length?rels.map(r=>{const o=part(r.from===p.id?r.to:r.from);return `<button type="button" data-a="rel" data-v="${esc(r.id)}" style="text-align:left;display:flex;gap:8px;align-items:center"><span class="dot" style="background:${TYPES[r.type].c}"></span><span style="flex:1">${esc(relSentence(r))}</span><small style="color:var(--mute)">${esc(r.status)}</small></button>`}).join(''):'<p class="sub" style="margin:0">No links yet.</p>'}${ro?'':'<div><button type="button" data-a="linkFrom">Link to another part</button></div>'}</div>
   ${(p.clusterIds||[]).length?`<div><span class="fl">Clusters</span><div class="chips">${p.clusterIds.map(id=>{const c=S.clusters.find(x=>x.id===id);return c?`<span class="tag">${esc(c.name)}</span>`:''}).join('')}</div></div>`:''}
@@ -1109,7 +1115,8 @@ sheet.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b
   act();
   if(a==='cert')commit('part',p.id,'roleCertainty',v);
   else if(a==='role'){commit('part',p.id,'role',v);if(v==='exile'&&p.approach==='in-relationship'&&!(p.steps.exile||[]).length)commit('part',p.id,'approach','not-yet');p.alsoActsAs=(p.alsoActsAs||[]).filter(r=>r!==v);const dt=b.closest('details');renderSheet();const nd=$('#sb details.opt');if(dt&&nd)nd.open=true;return}
-  else if(a==='appr')commit('part',p.id,'approach',v);
+  else if(a==='appr'){commit('part',p.id,'approach',v);refreshHead()}
+  else if(a==='lvl'){const k=b.dataset.k;if(k!=='activation'&&k!=='depth')return;commit('part',p.id,k,+v);refreshHead()}
   else if(a==='tk')commit('part',p.id,'trailhead.kind',p.trailhead.kind===v?'':v);
   else if(a==='stage'){commit('part',p.id,'stageOverride',v||null);refreshHead()}
   else if(a==='perm')commit('relation',b.dataset.rid,'permission',v);
