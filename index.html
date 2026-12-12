@@ -744,9 +744,9 @@ function drawMap(){
   let h=`<defs><radialGradient id="sg"><stop offset="0" stop-color="${TH.self}" stop-opacity=".72"/><stop offset=".45" stop-color="${TH.self}" stop-opacity=".32"/><stop offset="1" stop-color="${TH.self}" stop-opacity="0"/></radialGradient><radialGradient id="bgl"><stop offset="0" stop-color="${TH.selfUi}" stop-opacity=".09"/><stop offset=".45" stop-color="${TH.selfUi}" stop-opacity=".04"/><stop offset="1" stop-color="${TH.selfUi}" stop-opacity="0"/></radialGradient><filter id="ds" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="${schemeNow()==='dark'?.5:.18}"/></filter>`;
   for(const [t,v] of Object.entries(TYPES))h+=`<marker id="m-${t}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${v.c}"/></marker>`;
   h+=`</defs><rect x="-5000" y="-5000" width="10000" height="10000" fill="${TH.map}"/><g id="vp" transform="matrix(${vp.k} 0 0 ${vp.k} ${vp.tx} ${vp.ty})"><circle cx="${CX}" cy="${CY}" r="640" fill="url(#bgl)" pointer-events="none"/>`;
-  if(S.settings.layout==='orbit'){const few=!ro&&S.parts.filter(p=>!p.archived).length<4;[[165,105],[330,205],[440,285]].forEach(([rx,ry],i)=>{h+=`<ellipse cx="${CX}" cy="${CY}" rx="${rx}" ry="${ry}" fill="none" stroke="${TH.ring}" stroke-opacity="${TH.ringA}" stroke-width="1.2"/>`;
+  if(S.settings.layout==='orbit'){const few=!ro&&S.parts.filter(p=>!p.archived).length<4;RX.forEach((rx,i)=>{const ry=RY[i],lt=i===1;h+=`<ellipse cx="${CX}" cy="${CY}" rx="${rx}" ry="${ry}" fill="none" stroke="${TH.ring}" stroke-opacity="${lt?(TH.ringA*.55).toFixed(3):TH.ringA}" stroke-width="${lt?1:1.2}"/>`;
     /* while the map is nearly empty, the rings say what lives where */
-    if(few)h+=`<text x="${CX}" y="${CY+ry-9}" text-anchor="middle" font-size="11.5" letter-spacing=".08em" fill="${TH.mute}" opacity=".8" pointer-events="none">${['HURT PARTS (EXILES)','PROTECTORS','NOT SURE YET'][i]}</text>`})}
+    if(few)h+=`<text x="${CX}" y="${CY+ry-9}" text-anchor="middle" font-size="11.5" letter-spacing=".08em" fill="${TH.mute}" opacity=".8" pointer-events="none">${['HURT PARTS (EXILES)','EXILE PROTECTORS','PROTECTORS','NOT SURE YET'][i]}</text>`})}
   /* clusters */
   for(const c of m.clusters||[]){const mem=(c.partIds||[]).map(id=>P[id]).filter(p=>p&&!p.ghost);if(!mem.length)continue;const pts=[];for(const p of mem)for(let i=0;i<10;i++){const a=i/10*Math.PI*2;pts.push([p.x+Math.cos(a)*(p.r+18),p.y+Math.sin(a)*(p.r+18)])}
     const hl=hull(pts),top=hl.reduce((a,b)=>b[1]<a[1]?b:a,hl[0]);h+=`<path d="M${hl.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')}Z" fill="${TH.ring}" fill-opacity="${(TH.ringA*.6).toFixed(3)}" stroke="${TH.ring}" stroke-opacity=".25" stroke-dasharray="6 5" stroke-linejoin="round"/><text class="clab" data-cid="${esc(c.id)}" x="${top[0].toFixed(1)}" y="${(top[1]-6).toFixed(1)}" text-anchor="middle" font-size="13" fill="${TH.mute}" paint-order="stroke" stroke="${TH.map}" stroke-width="4">${esc(c.name||'Cluster')}</text>`}
@@ -830,9 +830,12 @@ new ResizeObserver(()=>{const b=svg.getBoundingClientRect();svg.setAttribute('vi
 function createPart(fields,at,keepG){if(!keepG)act();const s=cur();const p=newPart(Object.assign({createdIn:s.id},fields));
   if(at){p.pos.orbit={x:Math.round(at.x),y:Math.round(at.y)};p.pos.free={...p.pos.orbit}}else if(!(fields&&fields.pos&&fields.pos.orbit))placeNew(p);
   S.parts.push(p);FRESH.set(p.id,nowMs());logEvent({kind:'part',id:p.id},'create',null,null,clone(p));changed();return p}
-const RX=[165,330,440],RY=[105,205,285],ringOf=r=>r==='exile'?0:r==='unknown'?2:1;
-function placeNew(p){const k=ringOf(p.role),n=S.parts.filter(q=>!q.archived&&ringOf(q.role)===k).length,a=n*2.39996-Math.PI/2;p.pos.orbit={x:Math.round(CX+Math.cos(a)*RX[k]),y:Math.round(CY+Math.sin(a)*RY[k])};if(S.settings.layout==='free')p.pos.free={...p.pos.orbit}}
-function layoutOrbit(){for(const k of [0,1,2]){const g=S.parts.filter(p=>!p.archived&&ringOf(p.role)===k).sort((a,b)=>a.role.localeCompare(b.role)||a.name.localeCompare(b.name)),n=g.length,st=n>(k===0?8:14);
+const RX=[165,248,330,440],RY=[105,155,205,285],ringOf=r=>r==='exile'?0:r==='unknown'?3:2,
+  PROT=['manager','firefighter','protector'],
+  /* exile plus any protector role sits on its own lighter ring, between exiles and protectors */
+  ringOfP=p=>{const rs=[p.role,...(p.alsoActsAs||[])];return rs.includes('exile')&&rs.some(r=>PROT.includes(r))?1:ringOf(p.role)};
+function placeNew(p){const k=ringOfP(p),n=S.parts.filter(q=>!q.archived&&ringOfP(q)===k).length,a=n*2.39996-Math.PI/2;p.pos.orbit={x:Math.round(CX+Math.cos(a)*RX[k]),y:Math.round(CY+Math.sin(a)*RY[k])};if(S.settings.layout==='free')p.pos.free={...p.pos.orbit}}
+function layoutOrbit(){for(const k of [0,1,2,3]){const g=S.parts.filter(p=>!p.archived&&ringOfP(p)===k).sort((a,b)=>a.role.localeCompare(b.role)||a.name.localeCompare(b.name)),n=g.length,st=n>(k===0?8:k===1?11:14);
   g.forEach((p,i)=>{const a=i/n*2*Math.PI-Math.PI/2+k*.3,s=st&&i%2?1.17:1;p.pos.orbit={x:Math.round(CX+Math.cos(a)*RX[k]*s),y:Math.round(CY+Math.sin(a)*RY[k]*s)}})}}
 function addRel(from,to,type){const T=TYPES[type];let f=from,t=to;if(!T.dir&&f>t)[f,t]=[t,f];
   const r={id:uid('r_'),type,from:f,to:t,drawn:[from,to],intensity:2,status:'active',permission:'not-asked',issue:'',label:'',note:'',directed:true,createdIn:cur().id};
@@ -909,7 +912,7 @@ let thOpen=null;
 function thPos(t){const L=S.settings.layout,p=t.pos||{};return p[L]||p.orbit||{x:CX,y:CY}}
 function setThPos(id,x,y){const t=thd(id);if(!t)return;const L=S.settings.layout;if(!t.pos[L]&&L==='free')t.pos.free={...(t.pos.orbit||{x:CX,y:CY})};t.pos[L]={x:Math.round(x),y:Math.round(y)};if(!t.pos.orbit)t.pos.orbit={...t.pos[L]}}
 function createTh(fields,at){act();const s=cur(),t=newTh(Object.assign({createdIn:s.id},fields));
-  if(!at){const n=S.trailheads.length,a=n*2.39996+.6;at={x:CX+Math.cos(a)*RX[2]*1.12,y:CY+Math.sin(a)*RY[2]*1.12}}
+  if(!at){const n=S.trailheads.length,a=n*2.39996+.6;at={x:CX+Math.cos(a)*RX[3]*1.12,y:CY+Math.sin(a)*RY[3]*1.12}}
   t.pos.orbit={x:Math.round(at.x),y:Math.round(at.y)};t.pos.free={...t.pos.orbit};S.trailheads.push(t);logEvent({kind:'trailhead',id:t.id},'create',null,null,clone(t));changed();return t}
 function deleteTh(id,note){const t=thd(id);if(!t)return;logEvent({kind:'trailhead',id},'delete',null,clone(t),null,note||'');S.trailheads=S.trailheads.filter(x=>x!==t);changed()}
 function convertTh(id,name){const t=thd(id);if(!t||!name)return null;act();
@@ -1064,7 +1067,7 @@ function detailsHTML(p){const ro=view.mode!=='live';
   return `${ro?'<p class="note">You are looking back at an earlier session on the map. This sheet shows the part as it is now.</p>':''}
   ${ro?'':`<div class="tb" style="margin:0"><button type="button" data-a="showmap">Show on the map</button></div>`}
   <div><span class="fl">Role (optional, pick any that fit)</span><div class="chips" role="group" aria-label="Role">${ROLES.map(r=>{const on=r==='unknown'?p.role==='unknown':(p.role===r||(p.alsoActsAs||[]).includes(r));return `<button type="button" class="chip" data-a="role" data-v="${r}" aria-pressed="${on}"><span class="dot" style="background:${RC[r]}"></span>${roleN(r)}</button>`}).join('')}</div>
-    ${p.role!=='unknown'?`<p class="hint" style="margin:4px 0 0">${(p.alsoActsAs||[]).length?`${esc(rname(p.role))} was picked first, so it sets the ring. The others show as thin rings around the part.`:'Tap a chosen role again to remove it.'}</p>
+    ${p.role!=='unknown'?`<p class="hint" style="margin:4px 0 0">${ringOfP(p)===1?'Exile plus a protector role puts it on the lighter exile protector ring. The other roles show as thin rings around the part.':(p.alsoActsAs||[]).length?`${esc(rname(p.role))} was picked first, so it sets the ring. The others show as thin rings around the part.`:'Tap a chosen role again to remove it.'}</p>
     <details class="opt" data-k="rolemore" style="margin-top:8px"><summary>Certainty</summary><div>
     <div class="seg">${sa('cert','tentative',p.roleCertainty,'Tentative')+sa('cert','confirmed',p.roleCertainty,'Confirmed')}</div>
     </div></details>`:''}</div>
@@ -1159,7 +1162,7 @@ sheet.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b
   act();
   if(a==='cert')commit('part',p.id,'roleCertainty',v);
   else if(a==='role'){const cur=p.role==='unknown'?[]:[p.role,...(p.alsoActsAs||[]).filter(r=>r!==p.role&&r!=='unknown')];let nx;if(v==='unknown'){if(!cur.length)return;nx=[]}else nx=cur.includes(v)?cur.filter(r=>r!==v):[...cur,v];const nr=nx[0]||'unknown',na=nx.slice(1);
-    if(ringOf(p.role)!==ringOf(nr)&&S.settings.layout!=='free'){const k=ringOf(nr),n=S.parts.filter(q=>!q.archived&&q.id!==p.id&&ringOf(q.role)===k).length,an=n*2.39996-Math.PI/2;p.pos.orbit={x:Math.round(CX+Math.cos(an)*RX[k]),y:Math.round(CY+Math.sin(an)*RY[k])}}
+    const nk=ringOfP({role:nr,alsoActsAs:na});if(ringOfP(p)!==nk&&S.settings.layout!=='free'){const k=nk,n=S.parts.filter(q=>!q.archived&&q.id!==p.id&&ringOfP(q)===k).length,an=n*2.39996-Math.PI/2;p.pos.orbit={x:Math.round(CX+Math.cos(an)*RX[k]),y:Math.round(CY+Math.sin(an)*RY[k])}}
     act();commit('part',p.id,'role',nr);commit('part',p.id,'alsoActsAs',na);renderSheet();return}
   else if(a==='appr'){commit('part',p.id,'approach',p.approach===v?null:v);refreshHead()}
   else if(a==='lvl'){const k=b.dataset.k;if(k!=='activation'&&k!=='depth')return;commit('part',p.id,k,p[k]===+v?null:+v);refreshHead()}
@@ -1198,7 +1201,7 @@ $('#tundo').onclick=()=>{hideToast();undo()};
 /* ================= legend, settings, timeline ================= */
 function lineSample(k){const T=TYPES[k];return k==='polarized'?`<svg viewBox="0 0 30 12"><path d="M1 6q3.5-5 7 0t7 0t7 0t7 0" fill="none" stroke="${T.c}" stroke-width="2"/></svg>`:`<svg viewBox="0 0 30 12"><line x1="1" y1="6" x2="${T.dir?23:29}" y2="6" stroke="${T.c}" stroke-width="${k==='linked'?1.2:2}" ${T.dash?`stroke-dasharray="${T.dash}"`:''}/>${T.dir?`<path d="M22 2L29 6L22 10z" fill="${T.c}"/>`:''}</svg>`}
 function renderLegend(){const h=S.settings.hiddenTypes;$('#legend').innerHTML=Object.keys(TYPES).map(k=>`<button type="button" data-lt="${k}" aria-pressed="${!h.includes(k)}" title="${esc(TYPES[k].d)}">${lineSample(k)}${TYPES[k].n}</button>`).join('')+`<button type="button" data-lx="showResolved" aria-pressed="${S.settings.showResolved}">Show resolved</button><button type="button" data-lx="selfLines" aria-pressed="${S.settings.selfLines}"><svg viewBox="0 0 30 12"><line x1="1" y1="6" x2="29" y2="6" stroke="${TH.selfUi}" stroke-width="1.5" stroke-opacity=".6"/></svg>Self trust lines</button>`;
-  $('#roleKey').innerHTML=ROLES.map(r=>`<span><span class="dot" style="background:${RC[r]}"></span>${esc(rname(r))}</span>`).join('')+`<span>Dashed border: tentative role</span><span>Ring segments: steps reached</span><span>Dotted halo: not yet approached</span><span><span class="dot" style="background:${TH.danger}"></span>Blending in latest reading</span>`}
+  $('#roleKey').innerHTML=ROLES.map(r=>`<span><span class="dot" style="background:${RC[r]}"></span>${esc(rname(r))}</span>`).join('')+`<span>Rings from Self outward: exiles, exile protectors (lighter ring), protectors, not sure yet</span><span>Dashed border: tentative role</span><span>Ring segments: steps reached</span><span>Dotted halo: not yet approached</span><span><span class="dot" style="background:${TH.danger}"></span>Blending in latest reading</span>`}
 $('#legend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.lt){const h=new Set(S.settings.hiddenTypes);h.has(b.dataset.lt)?h.delete(b.dataset.lt):h.add(b.dataset.lt);S.settings.hiddenTypes=[...h]}else S.settings[b.dataset.lx]=!S.settings[b.dataset.lx];touched();renderLegend();drawMap()});
 function lookHTML(){const L=lookOf(),m=schemeNow();
   return `<div class="col cw"><span>Colour theme</span><div class="thms">${THEMES.map(t=>{const c=t.modes[m];return `<button type="button" class="thm" data-theme="${t.id}" aria-pressed="${L.theme===t.id}" style="background:${c.card};color:${c.ink};border-color:${L.theme===t.id?c.acc:c.bd}"><span class="tsw" aria-hidden="true">${[c.self,c.roles.manager,c.roles.firefighter,c.roles.exile,c.roles.protector].map(x=>`<i style="background:${x}"></i>`).join('')}</span>${esc(t.name)}${t.id===THEME_DEF?' <small>(default)</small>':''}</button>`}).join('')}</div>
