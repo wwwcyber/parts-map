@@ -528,19 +528,22 @@ const darkQ=typeof matchMedia==='function'?matchMedia('(prefers-color-scheme: da
 function lookOf(){const l=(REG&&REG.look)||{};return{theme:THEMES.some(t=>t.id===l.theme)?l.theme:THEME_DEF,scheme:['auto','light','dark'].includes(l.scheme)?l.scheme:'auto',selfC:l.selfC&&typeof l.selfC==='object'?l.selfC:{}}}
 function schemeNow(){const s=lookOf().scheme;return s==='auto'?(darkQ&&darkQ.matches===false?'light':'dark'):s}
 /* Self's colour: the theme's own, white, or a few colours from the theme. Fill comes from the dark mode (lighter), the edge from the light mode (darker) */
-const SELFK=['theme','white','acc','roles.exile','roles.protector','lines.polarized','lines.allied','roles.manager','lines.custom','lines.activates','lines.fears','roles.firefighter'];
+/* a yellow tuned to each theme, for Self only: fill for both modes, edge and glow for light mode */
+const SELFY={desertsage:['#e6c779','#8a6a1f'],santafe:['#edc56a','#8c6414'],amber:['#f2b544','#8f5f0a'],copper:['#f2c94c','#8a6410'],coolmoss:['#f2df85','#857019'],dusk:['#f4dc8c','#876f1e'],bordeaux:['#f1de88','#82701c'],turquoise:['#f3dd7e','#826e17']};
+const SELFK=['theme','white','yellow','acc','roles.exile','roles.protector','lines.polarized','lines.allied','roles.manager','lines.custom','lines.activates','lines.fears','roles.firefighter'];
 /* perceptual distance (CIE Lab), so near-identical colours aren't offered twice */
 const lab=h=>{const v=String(h).replace('#','');const c=[0,2,4].map(i=>{const x=parseInt(v.slice(i,i+2),16)/255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)});const X=(c[0]*.4124+c[1]*.3576+c[2]*.1805)/.95047,Y=c[0]*.2126+c[1]*.7152+c[2]*.0722,Z=(c[0]*.0193+c[1]*.1192+c[2]*.9505)/1.08883,f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;return[116*f(Y)-16,500*(f(X)-f(Y)),200*(f(Y)-f(Z))]};
 const dE=(a,b)=>{const x=lab(a),y=lab(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
 const getK=(o,k)=>k.split('.').reduce((a,x)=>a&&a[x],o);
 const lum=h=>{const v=String(h).replace('#','');if(v.length<6)return .5;const c=[0,2,4].map(i=>{const x=parseInt(v.slice(i,i+2),16)/255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
 function selfLook(t,m,k){const d=t.modes.dark,l=t.modes.light,base=t.modes[m];
-  if(!k||k==='theme'||(k!=='white'&&!getK(d,k)))return{self:base.self,selfText:base.selfText,selfEdge:base.selfEdge,glow:base.selfUi};
+  if(!k||k==='theme'||(k!=='white'&&k!=='yellow'&&!getK(d,k)))return{self:base.self,selfText:base.selfText,selfEdge:base.selfEdge,glow:base.selfUi};
+  if(k==='yellow'){const y=SELFY[t.id]||['#f2d675','#85691a'];return m==='dark'?{self:y[0],selfText:'#1a1408',selfEdge:null,glow:y[0]}:{self:y[0],selfText:'#1a1408',selfEdge:y[1],glow:y[1]}}
   if(k==='white')return m==='dark'?{self:'#ffffff',selfText:'#141414',selfEdge:null,glow:'#ffffff'}:{self:'#ffffff',selfText:'#141414',selfEdge:l.mute,glow:l.mute};
   const f=getK(d,k),e=getK(l,k)||f,tx=lum(f)>.35?'#141010':'#ffffff';
   return m==='dark'?{self:f,selfText:tx,selfEdge:null,glow:f}:{self:f,selfText:tx,selfEdge:e,glow:e}}
 function selfOpts(){const L=lookOf(),t=THEMES.find(x=>x.id===L.theme)||THEMES[0],m=schemeNow(),seen=new Set(),out=[];
-  for(const k of SELFK){if(out.length>=7)break;const v=selfLook(t,m,k);if(k!=='theme'&&k!=='white'&&!getK(t.modes.dark,k))continue;const key=String(v.self).toLowerCase();if(seen.has(key))continue;if(k!=='theme'&&k!=='white'&&out.some(o=>dE(o.c,v.self)<34))continue;seen.add(key);out.push({k,c:v.self})}return out}
+  for(const k of SELFK){if(out.length>=7)break;const v=selfLook(t,m,k),fix=k==='theme'||k==='white'||k==='yellow';if(!fix&&!getK(t.modes.dark,k))continue;const key=String(v.self).toLowerCase();if(seen.has(key))continue;if(!fix&&out.some(o=>dE(o.c,v.self)<34))continue;seen.add(key);out.push({k,c:v.self})}return out}
 function applyTheme(){const L0=lookOf(),t=THEMES.find(x=>x.id===L0.theme)||THEMES[0],m=schemeNow();TH=Object.assign({},t.modes[m]);{const v=selfLook(t,m,L0.selfC[t.id]);TH.self=v.self;TH.selfText=v.selfText;TH.selfEdge=v.selfEdge;TH.selfGlow=v.glow}
   for(const k in TH.roles)RC[k]=TH.roles[k];for(const k in TH.lines)if(TYPES[k])TYPES[k].c=TH.lines[k];
   const r=document.documentElement;if(!r)return;r.dataset.theme=m;
@@ -967,7 +970,7 @@ const SELFTIPS=[
  ['If nothing shifts','The part that won’t move is the next one to get to know. Turn toward it with the same questions.']];
 let selfMom=null;
 function openSelfPop(pt){const el=$('#pop'),mob=innerWidth<980;el.classList.toggle('thpop',mob);selfMom=null;
-  const L=lookOf(),t=THEMES.find(x=>x.id===L.theme)||THEMES[0],nm={theme:t.name+' Self',white:'White'},ro=view.mode!=='live';
+  const L=lookOf(),t=THEMES.find(x=>x.id===L.theme)||THEMES[0],nm={theme:t.name+' Self',white:'White',yellow:'Yellow'},ro=view.mode!=='live';
   const mom=()=>selfMom&&S.checkins.find(c=>c.id===selfMom);
   const qrow=(lab,ks)=>`<div><span class="fl">${lab}</span><div class="chips">${ks.map(k=>`<button type="button" class="chip" data-sq="${k}" aria-pressed="${!!(mom()&&mom().present.includes(k))}"${ro?' disabled':''}>${k}</button>`).join('')}</div></div>`;
   const draw=()=>{const cu=lookOf().selfC[t.id]||'theme',m=mom();
