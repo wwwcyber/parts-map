@@ -301,6 +301,32 @@ dialog,#sheet,#who{will-change:transform,opacity}
 /* while a panel covers the map, hold the map's own motion so the panel gets every frame */
 body.modal #map *,body.sheetopen #map *{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){dialog[open],dialog[open]::backdrop,dialog.closing,dialog.closing::backdrop,#sheet,#who,#selbar{animation:none!important}}
+
+/* ===== landscape phones: map fills the screen, nav becomes a side rail, panels slide in from the right ===== */
+@keyframes sRt{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes sRtOut{to{opacity:0;transform:translateX(28px)}}
+@media (orientation:landscape) and (max-height:540px){
+:root{--railx:max(6px,env(safe-area-inset-left));--railw:calc(var(--railx) + 70px)}
+main{padding:6px max(8px,env(safe-area-inset-right)) calc(var(--dockh,0px) + 6px) calc(var(--railw) + 10px);max-width:none}
+.mapbox{height:calc(100dvh - 12px - var(--dockh,0px));min-height:0}
+header{position:fixed;top:14px;left:calc(var(--railw) + 20px);right:auto;padding:0;background:transparent;z-index:13;flex-wrap:nowrap;gap:6px}
+header .hl{display:none}
+header .hr{flex-wrap:nowrap;gap:6px}
+.hr #mapBtn,#bKey{min-height:38px;font-size:14px;padding:0 12px;max-width:min(40vw,260px);background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow)}
+.mhint{top:60px}.banner{top:60px}
+#qa{position:absolute;top:58px;bottom:auto;left:50%;transform:translateX(-50%);width:min(560px,94%);border-radius:14px;max-height:calc(100% - 68px);overflow:auto;padding-bottom:10px}
+#dock{position:fixed;inset:0 auto auto 0;width:0;height:0;transform:none;border:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;overflow:visible;padding:0}
+.bbar{position:fixed;z-index:15;left:var(--railx);top:6px;bottom:6px;width:70px;max-width:none;margin:0;flex-direction:column;justify-content:space-around;gap:2px;padding:4px;background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 36px -14px #0009}
+.bbar>button{flex:1;min-height:0;font-size:11px;gap:2px;width:100%}
+.tls{position:fixed;z-index:15;left:calc(var(--railw) + 14px);right:max(10px,env(safe-area-inset-right));bottom:6px;max-width:none;margin:0;background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:16px;padding:4px 8px;box-shadow:0 14px 36px -14px #0009}
+.tls .tlh{display:none}
+#sheet,#sheet.full{position:fixed;top:0;bottom:0;right:0;left:auto;width:min(460px,62vw);height:auto;z-index:20;border:1px solid var(--line);border-right:0;border-radius:20px 0 0 20px;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 0;box-shadow:-24px 0 60px -20px #000a}
+#sheet:not([hidden]){animation:sRt .24s var(--ez) both}#sheet.closing{animation:sRtOut .16s var(--ezo) both}
+#pop.thpop{left:auto!important;right:0;width:min(460px,62vw);border-radius:20px 0 0 20px;border:1px solid var(--line);border-right:0;padding-right:max(16px,env(safe-area-inset-right))}
+dialog.bs,dialog.bs.wide{margin:0 0 0 auto;width:min(520px,70vw);height:100dvh;max-height:100dvh;border-radius:20px 0 0 20px;padding-right:env(safe-area-inset-right)}
+dialog.bs[open]{animation:sRt .24s var(--ez) both}dialog.bs.closing{animation:sRtOut .16s var(--ezo) both}
+#toast{bottom:calc(var(--dockh,0px) + 12px)}
+}
 </style>
 </head>
 <body>
@@ -1206,8 +1232,11 @@ function renderSBar(){const s=liveSess(),bs=$('#bSess');
   $('#tls').hidden=!s;
   $('#sLive').innerHTML=s?`<div class="livec"><span class="live"><i></i>${esc(s.title||cap(s.kind)+' session')} · ${esc(fmtD(s.date))} · ${esc(elapsed(s))}</span><button type="button" id="bClose">Close session</button></div><div class="livew"><span class="sub" style="margin:0">Here: ${esc((s.blendedAtStart||[]).map(b=>{const p=part(b.part);return p?p.name||'Unnamed part':''}).filter(Boolean).join(', ')||'none noted')}</span><button type="button" id="bWho">Change who's here</button></div>`:'<button type="button" class="pri wide" id="bStart">Start a session</button>';
   const st=$('#bStart'),cl=$('#bClose'),bw=$('#bWho');if(st)st.onclick=()=>{tab();openStart()};if(bw)bw.onclick=()=>{tab();openWho()};if(!s)$('#who').hidden=true;if(cl)cl.onclick=()=>{tab();$('#clSum').value='';$('#dClose').returnValue='';$('#dClose').showModal()};sizeDock()}
-function sizeDock(){const d=$('#dock'),r=document.documentElement;if(d&&r&&r.style&&r.style.setProperty&&typeof d.offsetHeight==='number'&&d.offsetHeight)r.style.setProperty('--dockh',(d.offsetHeight+12)+'px')}
-if(typeof ResizeObserver==='function')new ResizeObserver(sizeDock).observe($('#dock'));
+const LANDQ=typeof matchMedia==='function'?matchMedia('(orientation:landscape) and (max-height:540px)'):null;
+function sizeDock(){const d=$('#dock'),r=document.documentElement;if(LANDQ&&LANDQ.matches&&r&&r.style&&r.style.setProperty){const t=$('#tls');r.style.setProperty('--dockh',(t&&!t.hidden&&t.offsetHeight?t.offsetHeight+10:0)+'px');return}if(d&&r&&r.style&&r.style.setProperty&&typeof d.offsetHeight==='number'&&d.offsetHeight)r.style.setProperty('--dockh',(d.offsetHeight+12)+'px')}
+if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(sizeDock);ro.observe($('#dock'));ro.observe($('#tls'))}
+/* turning the phone: refit the map to the new shape */
+if(LANDQ){const onTurn=()=>{sizeDock();vp.touched=false;requestAnimationFrame(()=>{sizeDock();fit()})};if(LANDQ.addEventListener)LANDQ.addEventListener('change',onTurn);else if(LANDQ.addListener)LANDQ.addListener(onTurn)}
 function openStart(){$('#ssDate').value=today();$('#ssTitle').value='';const ps=S.parts.filter(p=>!p.archived);
   $('#ssFocus').innerHTML=ps.map(p=>`<button type="button" class="chip" data-id="${esc(p.id)}" aria-pressed="false"><span class="dot" style="background:${RC[p.role]}"></span>${esc(p.name)}</button>`).join('')||'<span class="sub" style="margin:0">No parts yet.</span>';
   $('#dStart').returnValue='';$('#dStart').showModal()}
