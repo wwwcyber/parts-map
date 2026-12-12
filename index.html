@@ -741,6 +741,14 @@ const posOf=d=>{const L=S.settings.layout,p=d.pos||{};return p[L]||p.orbit||{x:C
 const radOf=d=>(S.settings.encodings.size==='activation'?15+(d.act??2)*3.2:24)*(S.settings.mode==='session'?1.3:1)*(d.scale||1);
 /* a part's own size: pinch on it (or Ctrl + wheel / trackpad pinch on a computer). Visual only, kept apart from activation */
 const SC_MIN=.5,SC_MAX=2.5,clampSc=v=>Math.round(Math.min(SC_MAX,Math.max(SC_MIN,v))*100)/100;
+const SIZES=[['Small',.7],['Medium',1],['Large',1.4],['Extra large',1.9]];
+const sizeBtns=(p,attr)=>SIZES.map(([l,v])=>`<button type="button" ${attr}="${v}" aria-pressed="${Math.abs((p.scale||1)-v)<.08}">${l}</button>`).join('');
+function setSize(id,v){const p=part(id);if(!p)return;v=+v;if(Math.abs((p.scale||1)-v)<.001)return;act();commit('part',id,'scale',v===1?null:v)}
+/* triple tap on a part: pick its size right on the map */
+function openSizePop(id,pt){const p=part(id);if(!p||view.mode!=='live')return;const el=$('#pop');el.classList.remove('thpop');
+  const draw=()=>{const q=part(id);if(!q)return;el.innerHTML=`<div class="r2" style="align-items:center"><h4 style="flex:1;margin:0">Size of ${esc(q.name||'this part')}</h4><button type="button" id="szX">Done</button></div><div class="seg" role="group" aria-label="Size on the map">${sizeBtns(q,'data-sz')}</div><p class="hint" style="margin:0">Pinching the part works too.</p>`;
+    $('#szX').onclick=closePop;el.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>{setSize(id,b.dataset.sz);draw()})};
+  draw();el.dataset.rid='';el.hidden=false;const bb=box.getBoundingClientRect();el.style.left=Math.max(8,Math.min(pt.x-160,bb.width-340))+'px';el.style.top=Math.max(8,Math.min(pt.y+40,bb.height-140))+'px'}
 function endScale(id,s0){const p=part(id);if(!p)return;const v=p.scale||1;p.scale=s0;if(Math.abs(v-(s0||1))>.01){commit('part',id,'scale',v===1?null:v);toast(v>(s0||1)?(p.name||'Part')+' made bigger':(p.name||'Part')+' made smaller',true)}else drawMap()}
 
 /* ================= geometry ================= */
@@ -1041,7 +1049,7 @@ function openThPop(id,pt){const t=thd(id);if(!t)return;closePop();thOpen=id;cons
   $('#thGo').onclick=go;$('#thPN').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}})}
 
 /* pointer gestures */
-const ptrs=new Map();let lastTap=null;const HOLD=450,DBL=400;
+const ptrs=new Map();let lastTap=null,tapT=null;const HOLD=450,DBL=400;
 function clearLP(){clearTimeout(lpT);lpT=null}
 svg.addEventListener('mousedown',e=>e.preventDefault());
 svg.addEventListener('contextmenu',e=>{if(e.target.closest('.nd'))e.preventDefault()});
@@ -1085,8 +1093,10 @@ function endPtr(e){if(!ptrs.has(e.pointerId))return;if(e.pointerType!=='mouse')t
     if(g.badge&&!g.shift&&!multi){pinned.has(g.id)?pinned.delete(g.id):pinned.add(g.id);if(!pinned.has(g.id)&&sel.has(g.id))sel.clear();drawMap();return}
     if(g.shift||multi){select(g.id,true);if(!sel.size)multi=false;drawMap();return}
     /* one tap selects; a second tap on the same part soon after opens it */
-    const now=Date.now(),dbl=!!(lastTap&&lastTap.id===g.id&&now-lastTap.t<DBL);lastTap=dbl?null:{id:g.id,t:now};
-    select(g.id);drawMap();if(dbl)openSheet(g.id);return}
+    const now=Date.now(),n=lastTap&&lastTap.id===g.id&&now-lastTap.t<DBL?lastTap.n+1:1;lastTap={id:g.id,t:now,n};clearTimeout(tapT);
+    select(g.id);drawMap();
+    if(n===2){const id=g.id;tapT=setTimeout(()=>{if(lastTap&&lastTap.id===id&&lastTap.n===2){lastTap=null;openSheet(id)}},260)}
+    if(n>=3){lastTap=null;openSizePop(g.id,pt)}return}
   if(g.type==='link'){const el=document.elementFromPoint(e.clientX,e.clientY),nd=el&&el.closest&&el.closest('.nd');if(nd&&nd.dataset.id!==g.from){linkFrom=g.from;finishLink(nd.dataset.id,pt)}else if(g.moved<8){multi=true;sel.add(g.from);drawMap()}else{toast('Let go on another part to link them');drawMap()}return}
   if(g.type==='th'){if(g.dragged){touchedPos();drawMap();return}if(linkFrom){linkFrom=null;toast('Links join parts. Turn the trailhead into a part to link it.')}openThPop(g.id,pt);return}
   if(g.type==='line'&&g.moved<8){openRelPop(g.rid,pt);return}
@@ -1192,7 +1202,8 @@ function detailsHTML(p){const ro=view.mode!=='live';
     </div>`})()}
   <h4 class="sec">Look on the map</h4>
   <div><span class="fl">Colour</span><div class="sw">${SWATCH.map(c=>`<button type="button" data-a="color" data-v="${c}" aria-pressed="${p.color===c}" aria-label="Colour ${c}" style="background:${c}"></button>`).join('')}<input type="color" id="pcol" value="${esc(p.color||RC[p.role])}" aria-label="Pick any colour"><button type="button" class="rc" data-a="color" data-v="" aria-pressed="${!p.color}">Default</button></div></div>
-  <div><span class="fl">Shape</span>${shapePicker(p)}<p class="hint" style="margin-top:4px">Size: pinch the part on the map, or hold Ctrl and scroll over it on a computer.</p></div>
+  <div><span class="fl">Shape</span>${shapePicker(p)}</div>
+  <div><span class="fl">Size on the map</span><div class="seg" role="group" aria-label="Size on the map">${sizeBtns(p,'data-a="size" data-v')}</div><p class="hint" style="margin-top:4px">Or triple-tap the part on the map, or pinch it. On a computer, hold Ctrl and scroll over it.</p></div>
   <h4 class="sec">Getting to know it</h4>
   <div><span class="fl">First noticed as</span><div class="chips">${CHANNELS.map(([k])=>sa('tk',k,p.trailhead.kind,esc(CHN[k]),' class="chip"')).join('')}</div></div>
   ${F('What you noticed','trailhead.text',p.trailhead.text)}
@@ -1269,6 +1280,7 @@ function commitEl(el){const p=part(openId);if(!p)return;const f=el.dataset.f,k=e
   commit('part',p.id,f,v);if(['approach','activation','depth'].includes(f)){refreshHead();if(el.type==='range')renderSheet()}}
 sheet.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='INPUT')return;const p=part(openId);if(!p)return;const a=b.dataset.a,v=b.dataset.v;
   if(a==='sgrp'){shpGrp=v;{const si=$('#sb .shs'),r=$('#sb .shp[data-r]'),n=$('#sb .shn');if(si)si.value='';if(r){r.hidden=true;r.innerHTML=''}if(n)n.hidden=true}$$('#sb .shg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));$$('#sb .shp[data-g]').forEach(x=>x.hidden=x.dataset.g!==v);return}
+  if(a==='size'){setSize(p.id,v);renderSheet();return}
   if(a==='pout'){setParent(p.id,parOf(parOf(p.id))||null);renderSheet();return}
   if(a==='pin'){setParent(p.id,v);renderSheet();toast('Put inside '+((part(v)||{}).name||''),true);return}
   if(a==='okid'){openSheet(v);return}
