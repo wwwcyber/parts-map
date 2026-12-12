@@ -1016,7 +1016,7 @@ function openSelfPop(pt){const el=$('#pop'),mob=innerWidth<980;el.classList.togg
   ${qrow('The 8 Cs',CS.slice(0,8))}${qrow('The 5 Ps',CS.slice(8))}
   <div><span class="fl">Is there an agenda?</span><div class="chips" role="group" aria-label="Is there an agenda?">${[['yes','Yes'],['no','No']].map(([v,l])=>`<button type="button" class="chip" data-ag="${v}" aria-pressed="${!!m&&m.agenda===(v==='yes')}"${ro?' disabled':''}>${l}</button>`).join('')}</div></div>
   ${m&&m.agenda?(()=>{const ap=m.agendaPart&&part(m.agendaPart);return `<div class="agd"><input id="sfAgN" placeholder="What does it want? (optional)" aria-label="What the agenda is" value="${esc(m.agendaNote||'')}"${ro?' disabled':''}>
-    ${ap?`<p class="hint" style="margin:0">${esc(ap.name)} is on the map as a Self-like part.</p>`:`<button type="button" id="sfMk"${ro?' disabled':''}>Create a Self-like part</button>`}</div>`})():''}
+    ${ap?`<p class="hint" style="margin:0">${esc(ap.name)} is on the map as a Self-like part.</p>`:`<input id="sfAgNm" placeholder="Name for the Self-like part (optional)" aria-label="Name for the Self-like part" maxlength="60"${ro?' disabled':''}><button type="button" id="sfMk"${ro?' disabled':''}>Create a Self-like part</button>`}</div>`})():''}
   <textarea id="sfNote" rows="2" placeholder="Notes (optional)"${ro?' disabled':''}>${esc(m?m.note:'')}</textarea>
   <details class="opt" data-k="selftips"><summary>Ways back to Self</summary><div class="stips">${SELFTIPS.map(([h,b])=>`<p><b>${esc(h)}${/[?.!]$/.test(h)?'':'.'}</b> ${esc(b)}</p>`).join('')}</div></details>
   <div><span class="fl">Colour</span><div class="sw" id="sfSw">${selfOpts().map(o=>`<button type="button" data-k="${esc(o.k)}" aria-pressed="${cu===o.k}" aria-label="${esc(nm[o.k]||'Colour '+o.c)}" title="${esc(nm[o.k]||'')}" class="${o.k==='white'?'wht':''}" style="background:${o.c}"></button>`).join('')}</div></div>
@@ -1032,7 +1032,7 @@ function openSelfPop(pt){const el=$('#pop'),mob=innerWidth<980;el.classList.togg
   el.querySelectorAll('[data-ag]').forEach(b=>b.onclick=()=>{const m=ens(),y=b.dataset.ag==='yes';m.agenda=m.agenda===y?null:y;tidy(m);redraw()});
   if($('#sfAgN'))$('#sfAgN').onchange=e=>{const m=mom();if(!m)return;m.agendaNote=e.target.value.trim();touched();renderChecks()};
   if($('#sfMk'))$('#sfMk').onclick=()=>{const m=mom();if(!m)return;const nt=($('#sfAgN').value||'').trim();m.agendaNote=nt;
-    const nm=nt?(nt.length>40?nt.slice(0,39)+'…':nt):'Self-like part',p=createPart({name:nm,role:'selflike',slRing:0,parentId:inner});m.agendaPart=p.id;sel.clear();sel.add(p.id);redraw();renderAll()};
+    const nm=($('#sfAgNm').value||'').trim()||'Self-like part',p=createPart({name:nm,role:'selflike',slRing:0,parentId:inner,notes:nt?'Agenda: '+nt:''});m.agendaPart=p.id;sel.clear();sel.add(p.id);redraw();renderAll()};
   $('#sfNote').onchange=e=>{const v=e.target.value.trim();let m=mom();if(!m&&!v)return;m=ens();
     m.note=v;tidy(m);touched();renderChecks()}};
   draw();el.dataset.rid='';el.hidden=false;
