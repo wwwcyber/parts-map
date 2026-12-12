@@ -1037,6 +1037,11 @@ function detailsHTML(p){const ro=view.mode!=='live';
   const roleN=r=>r==='unknown'?'Not sure yet':esc(rname(r));
   return `${ro?'<p class="note">You are looking back at an earlier session on the map. This sheet shows the part as it is now.</p>':''}
   ${ro?'':`<div class="tb" style="margin:0"><button type="button" data-a="showmap">Show on the map</button></div>`}
+  <div><span class="fl">Role (optional)</span><div class="chips" role="group" aria-label="Role">${ROLES.map(r=>sa('role',r,p.role,`<span class="dot" style="background:${RC[r]}"></span>${roleN(r)}`,' class="chip"')).join('')}</div>
+    ${p.role!=='unknown'?`<details class="opt" data-k="rolemore" style="margin-top:8px"><summary>Certainty and other roles</summary><div>
+    <div><span class="fl">Certainty</span><div class="seg">${sa('cert','tentative',p.roleCertainty,'Tentative')+sa('cert','confirmed',p.roleCertainty,'Confirmed')}</div></div>
+    <div><span class="fl">Also acts as</span><div class="chips">${ROLES.filter(r=>r!==p.role&&r!=='unknown').map(r=>`<button type="button" class="chip" data-a="also" data-v="${r}" aria-pressed="${(p.alsoActsAs||[]).includes(r)}"><span class="dot" style="background:${RC[r]}"></span>${esc(rname(r))}</button>`).join('')}</div></div>
+    </div></details>`:''}</div>
   <h4 class="sec first">Look on the map</h4>
   <div><span class="fl">Colour</span><div class="sw">${SWATCH.map(c=>`<button type="button" data-a="color" data-v="${c}" aria-pressed="${p.color===c}" aria-label="Colour ${c}" style="background:${c}"></button>`).join('')}<input type="color" id="pcol" value="${esc(p.color||RC[p.role])}" aria-label="Pick any colour"><button type="button" class="rc" data-a="color" data-v="" aria-pressed="${!p.color}">Default</button></div></div>
   <div><span class="fl">Shape</span>${shapePicker(p)}<p class="hint" style="margin-top:4px">Size: pinch the part on the map, or hold Ctrl and scroll over it on a computer.</p></div>
@@ -1063,12 +1068,6 @@ function detailsHTML(p){const ro=view.mode!=='live';
   <div class="box">${rels.length?rels.map(r=>{const o=part(r.from===p.id?r.to:r.from);return `<button type="button" data-a="rel" data-v="${esc(r.id)}" style="text-align:left;display:flex;gap:8px;align-items:center"><span class="dot" style="background:${TYPES[r.type].c}"></span><span style="flex:1">${esc(relSentence(r))}</span><small style="color:var(--mute)">${esc(r.status)}</small></button>`}).join(''):'<p class="sub" style="margin:0">No links yet.</p>'}${ro?'':'<div><button type="button" data-a="linkFrom">Link to another part</button></div>'}</div>
   ${(p.clusterIds||[]).length?`<div><span class="fl">Clusters</span><div class="chips">${p.clusterIds.map(id=>{const c=S.clusters.find(x=>x.id===id);return c?`<span class="tag">${esc(c.name)}</span>`:''}).join('')}</div></div>`:''}
   ${F('Notes','notes',p.notes,'area')}
-  <details class="opt"><summary>Role (optional)${p.role!=='unknown'?': '+esc(rname(p.role)):''}</summary><div>
-    <p class="hint" style="margin:0">Leave it as Not sure yet until it’s clear. The role sets which ring the part sits on and which steps it starts with.</p>
-    <div class="chips">${ROLES.map(r=>sa('role',r,p.role,`<span class="dot" style="background:${RC[r]}"></span>${roleN(r)}`,' class="chip"')).join('')}</div>
-    ${p.role!=='unknown'?`<div><span class="fl">Certainty</span><div class="seg">${sa('cert','tentative',p.roleCertainty,'Tentative')+sa('cert','confirmed',p.roleCertainty,'Confirmed')}</div></div>
-    <div><span class="fl">Also acts as</span><div class="chips">${ROLES.filter(r=>r!==p.role&&r!=='unknown').map(r=>`<button type="button" class="chip" data-a="also" data-v="${r}" aria-pressed="${(p.alsoActsAs||[]).includes(r)}"><span class="dot" style="background:${RC[r]}"></span>${esc(rname(r))}</button>`).join('')}</div></div>`:''}
-  </div></details>
   <details class="opt" data-k="pace"${paceOpen?' open':''}><summary>Pacing (optional)${paceSum(p)}</summary><div>
     <div><span class="fl">Approach</span><div class="apg" role="group" aria-label="Approach">${Object.entries(APPR_MAIN).map(([k,v])=>sa('appr',k,p.approach,esc(v))).join('')}</div>
     <details class="more"${APPR_MORE[p.approach]?' open':''}><summary>Protector permission</summary><div class="apg" role="group" aria-label="Protector permission">${Object.entries(APPR_MORE).map(([k,v])=>sa('appr',k,p.approach,esc(v))).join('')}</div></details></div>
@@ -1133,7 +1132,7 @@ sheet.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b
   if(view.mode!=='live'&&['step','rel','linkFrom'].includes(a)){toast('Go back to now to edit');return}
   act();
   if(a==='cert')commit('part',p.id,'roleCertainty',v);
-  else if(a==='role'){commit('part',p.id,'role',v);p.alsoActsAs=(p.alsoActsAs||[]).filter(r=>r!==v);const dt=b.closest('details');renderSheet();const nd=$('#sb details.opt');if(dt&&nd)nd.open=true;return}
+  else if(a==='role'){let nv=v;if(nv===p.role){if(nv==='unknown')return;nv='unknown'}if(ringOf(p.role)!==ringOf(nv)&&S.settings.layout!=='free'){const k=ringOf(nv),n=S.parts.filter(q=>!q.archived&&q.id!==p.id&&ringOf(q.role)===k).length,an=n*2.39996-Math.PI/2;p.pos.orbit={x:Math.round(CX+Math.cos(an)*RX[k]),y:Math.round(CY+Math.sin(an)*RY[k])}}commit('part',p.id,'role',nv);p.alsoActsAs=(p.alsoActsAs||[]).filter(r=>r!==nv);renderSheet();return}
   else if(a==='appr'){commit('part',p.id,'approach',p.approach===v?null:v);refreshHead()}
   else if(a==='lvl'){const k=b.dataset.k;if(k!=='activation'&&k!=='depth')return;commit('part',p.id,k,p[k]===+v?null:+v);refreshHead()}
   else if(a==='tk')commit('part',p.id,'trailhead.kind',p.trailhead.kind===v?'':v);
