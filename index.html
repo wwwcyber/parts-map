@@ -513,10 +513,13 @@ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const cap=s=>String(s).charAt(0).toUpperCase()+String(s).slice(1);
 const fmtD=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?new Date(y,(m||1)-1,d||1).toLocaleDateString([], {month:'short',day:'numeric'}):''};
 const fmtT=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-const ROLES=['manager','firefighter','exile','protector','selflike','unknown'];
-const RC={manager:'#2f9e9a',firefighter:'#e0673a',exile:'#8a6fd6',protector:'#4f86d9',selflike:'#e6c779',unknown:'#8b8d99'};
-const IFSN={manager:'Manager',firefighter:'Firefighter',exile:'Exile',protector:'Protector',selflike:'Self-like',unknown:'Unknown'};
-const PLAIN={manager:'Planning protector',firefighter:'Emergency protector',exile:'Hurt part',protector:'Protector',selflike:'Self-like part',unknown:'Unknown'};
+const ROLES=['manager','firefighter','exile','protector','selflike','free','unknown'];
+const RC={manager:'#2f9e9a',firefighter:'#e0673a',exile:'#8a6fd6',protector:'#4f86d9',selflike:'#e6c779',free:'#f0b8c4',unknown:'#8b8d99'};
+const IFSN={manager:'Manager',firefighter:'Firefighter',exile:'Exile',protector:'Protector',selflike:'Self-like',free:'Free',unknown:'Unknown'};
+const PLAIN={manager:'Planning protector',firefighter:'Emergency protector',exile:'Hurt part',protector:'Protector',selflike:'Self-like part',free:'Free part',unknown:'Unknown'};
+const isFree=p=>!!p&&(p.role==='free'||(p.alsoActsAs||p.also||[]).includes('free'));
+/* free parts: a calm colour of their own in each theme, [dark, light] */
+const FREEC={desertsage:['#f0b8c4','#a3485e'],coolmoss:['#f0b8c4','#a3485e'],dusk:['#9fd3ea','#2f7f9e'],copper:['#f0b8c4','#a3485e'],amber:['#f0b8c4','#a3485e'],bordeaux:['#f0b8c4','#a3485e'],santafe:['#f0b8c4','#a3485e'],turquoise:['#f0b8c4','#a3485e']};
 const isSL=p=>!!p&&(p.role==='selflike'||(p.alsoActsAs||p.also||[]).includes('selflike'));
 const TYPES={protects:{n:'Protects',c:'#cfcde0',dir:1,d:'Keeps the second part out of awareness or out of harm'},polarized:{n:'Polarized',c:'#e5484d',dir:0,d:'Pulling in opposite directions'},allied:{n:'Allied',c:'#4fb37a',dir:0,d:'Working toward the same aim'},activates:{n:'Activates',c:'#3fb6d8',dir:1,dash:'2 6',d:'When the first stirs, the second reacts'},fears:{n:'Fears',c:'#d36fb0',dir:1,dash:'8 5',d:'Afraid of what the second would do'},linked:{n:'Linked',c:'#9a9cad',dir:0,d:'Type not known yet'},custom:{n:'Custom',c:'#d8d6e6',dir:1,d:'Your own label'}};
 const STEPS={protector:['find','focus','flesh out','feel toward','befriend','fears'],exile:['witness','do-over','retrieval','unburden','invite qualities','integration']};
@@ -554,7 +557,7 @@ function selfLook(t,m,k){const d=t.modes.dark,l=t.modes.light,base=t.modes[m];
 function selfOpts(){const L=lookOf(),t=THEMES.find(x=>x.id===L.theme)||THEMES[0],m=schemeNow(),seen=new Set(),out=[];
   for(const k of SELFK){if(out.length>=7)break;const v=selfLook(t,m,k),fix=k==='theme'||k==='white'||k==='yellow';if(!fix&&!getK(t.modes.dark,k))continue;if(!fix&&lum(v.self)<=.35)continue;const key=String(v.self).toLowerCase();if(seen.has(key))continue;if(!fix&&out.some(o=>dE(o.c,v.self)<34))continue;seen.add(key);out.push({k,c:v.self})}return out}
 function applyTheme(){const L0=lookOf(),t=THEMES.find(x=>x.id===L0.theme)||THEMES[0],m=schemeNow();TH=Object.assign({},t.modes[m]);{const v=selfLook(t,m,L0.selfC[t.id]);TH.self=v.self;TH.selfText=v.selfText;TH.selfEdge=v.selfEdge;TH.selfGlow=v.glow}
-  for(const k in TH.roles)RC[k]=TH.roles[k];RC.selflike=TH.self;for(const k in TH.lines)if(TYPES[k])TYPES[k].c=TH.lines[k];
+  for(const k in TH.roles)RC[k]=TH.roles[k];RC.selflike=TH.self;RC.free=(FREEC[t.id]||FREEC.desertsage)[m==='dark'?0:1];for(const k in TH.lines)if(TYPES[k])TYPES[k].c=TH.lines[k];
   const r=document.documentElement;if(!r)return;r.dataset.theme=m;
   const v={bg:TH.bg,card:TH.card,ink:TH.ink,mute:TH.mute,line:TH.bd,acc:TH.acc,'acc-ink':TH.accInk,warn:TH.danger,map:TH.map,self:TH.selfUi,label:TH.label,trail:TH.trail};
   for(const k in v)r.style.setProperty('--'+k,v[k]);
@@ -575,7 +578,7 @@ function newTh(o){return Object.assign({id:uid('t_'),kind:'',text:'',note:'',pos
 function normalize(d){const b=blank();d=d&&typeof d==='object'?d:{};const S2=Object.assign(b,d);S2.settings=Object.assign(blank().settings,d.settings||{});S2.settings.encodings=Object.assign({size:'activation',opacity:'depth'},S2.settings.encodings||{});if(!Array.isArray(S2.settings.slOn))S2.settings.slOn=[];if(!S2.settings.slLab||typeof S2.settings.slLab!=='object'||Array.isArray(S2.settings.slLab))S2.settings.slLab={};
   for(const k of ['parts','trailheads','relations','clusters','sessions','checkins','selfReadings','events'])if(!Array.isArray(S2[k]))S2[k]=[];
   S2.trailheads=S2.trailheads.filter(t=>t&&t.id).map(t=>{const q=newTh(Object.assign({},t));q.id=String(t.id);q.pos=Object.assign({orbit:null,free:null},q.pos||{});if(!CHANNELS.some(c=>c[0]===q.kind))q.kind='';q.text=String(q.text||'');return q});
-  S2.parts=S2.parts.filter(p=>p&&p.id).map(p=>{const q=newPart(Object.assign({},p));q.id=String(p.id);if(q.approach==='in-relationship')q.approach='approached';if(q.approach&&!APPROACH[q.approach])q.approach=null;for(const k of ['activation','depth'])q[k]=q[k]==null||q[k]===''||isNaN(+q[k])?null:Math.max(0,Math.min(5,+q[k]));q.name=String(q.name||'Unnamed');if(!ROLES.includes(q.role))q.role='unknown';if(!(Number.isInteger(q.slRing)&&q.slRing>=0&&q.slRing<=4))q.slRing=null;q.steps=Object.assign({protector:[],exile:[]},q.steps||{});q.pos=Object.assign({orbit:null,free:null},q.pos||{});q.body=Object.assign({regions:[],text:''},q.body||{});q.outcomes=Object.assign({concerns:false,stepBack:false},q.outcomes||{});return q});
+  S2.parts=S2.parts.filter(p=>p&&p.id).map(p=>{const q=newPart(Object.assign({},p));q.id=String(p.id);if(q.approach==='in-relationship')q.approach='approached';if(q.approach&&!APPROACH[q.approach])q.approach=null;for(const k of ['activation','depth'])q[k]=q[k]==null||q[k]===''||isNaN(+q[k])?null:Math.max(0,Math.min(5,+q[k]));q.name=String(q.name||'Unnamed');if(!ROLES.includes(q.role))q.role='unknown';if(!(Number.isInteger(q.slRing)&&q.slRing>=0&&q.slRing<=5))q.slRing=null;q.steps=Object.assign({protector:[],exile:[]},q.steps||{});q.pos=Object.assign({orbit:null,free:null},q.pos||{});q.body=Object.assign({regions:[],text:''},q.body||{});q.outcomes=Object.assign({concerns:false,stepBack:false},q.outcomes||{});return q});
   /* parts inside parts: a parent must exist, and no part may end up inside itself */
   {const ids=new Set(S2.parts.map(q=>q.id)),byId=Object.fromEntries(S2.parts.map(q=>[q.id,q]));
    for(const q of S2.parts){if(!q.parentId||!ids.has(q.parentId)||q.parentId===q.id){q.parentId=null;continue}const seen=new Set([q.id]);let a=q.parentId;while(a){if(seen.has(a)){q.parentId=null;break}seen.add(a);a=byId[a]&&byId[a].parentId}}
@@ -807,7 +810,7 @@ function drawMap(){
   let h=`<defs><radialGradient id="sg"><stop offset="0" stop-color="${TH.self}" stop-opacity=".72"/><stop offset=".45" stop-color="${TH.self}" stop-opacity=".32"/><stop offset="1" stop-color="${TH.self}" stop-opacity="0"/></radialGradient><radialGradient id="bgl"><stop offset="0" stop-color="${TH.selfGlow||TH.selfUi}" stop-opacity=".09"/><stop offset=".45" stop-color="${TH.selfGlow||TH.selfUi}" stop-opacity=".04"/><stop offset="1" stop-color="${TH.selfGlow||TH.selfUi}" stop-opacity="0"/></radialGradient><filter id="ds" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="${schemeNow()==='dark'?.5:.18}"/></filter>`;
   for(const [t,v] of Object.entries(TYPES))h+=`<marker id="m-${t}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${v.c}"/></marker>`;
   h+=`</defs><rect x="-5000" y="-5000" width="10000" height="10000" fill="${TH.map}"/><g id="vp" transform="matrix(${vp.k} 0 0 ${vp.k} ${vp.tx} ${vp.ty})"><circle cx="${CX}" cy="${CY}" r="640" fill="url(#bgl)" pointer-events="none"/>`;
-  if(S.settings.layout==='orbit'){const sl5=slOn(inner),few=S.settings.ringLabels!==false||!ro&&(S.parts.filter(p=>!p.archived).length<4||(sl5&&(S.settings.slLab||{})[lvKey(inner)]!=null));(sl5?RX5:RX4).forEach((rx,j)=>{const i=sl5?j:j+1,ry=(sl5?RY5:RY4)[j],lt=i===2;h+=`<ellipse cx="${CX}" cy="${CY}" rx="${rx}" ry="${ry}" fill="none" stroke="${TH.ring}" stroke-opacity="${lt?(TH.ringA*.55).toFixed(3):TH.ringA}" stroke-width="${lt?1:1.2}"/>`;
+  if(S.settings.layout==='orbit'){const sl5=slOn(inner),fr=S.parts.some(p=>!p.archived&&(p.parentId||null)===inner&&ringOfP(p)===5),few=S.settings.ringLabels!==false||!ro&&(S.parts.filter(p=>!p.archived).length<4||(sl5&&(S.settings.slLab||{})[lvKey(inner)]!=null));[...(sl5?[0]:[]),1,2,3,4,...(fr?[5]:[])].forEach(i=>{const [rx,ry]=rad(i,sl5),lt=i===2;h+=`<ellipse cx="${CX}" cy="${CY}" rx="${rx}" ry="${ry}" fill="none" stroke="${TH.ring}" stroke-opacity="${lt?(TH.ringA*.55).toFixed(3):TH.ringA}" stroke-width="${lt?1:1.2}"/>`;
     /* while the map is nearly empty, the rings say what lives where */
     /* a label fades right down where a part or its name sits over it, so the two never fight */
     if(few){const ly=CY+ry-9,hit=Object.values(P).some(q=>Math.abs(q.x-CX)<q.r+70&&q.y-q.r-6<ly+4&&q.y+q.r+30>ly-12);
@@ -905,23 +908,25 @@ function createPart(fields,at,keepG){if(!keepG)act();const s=cur();const p=newPa
   S.parts.push(p);FRESH.set(p.id,nowMs());logEvent({kind:'part',id:p.id},'create',null,null,clone(p));changed();return p}
 /* rings, from Self outward: 0 Self-like (only drawn once a part sits on it), 1 exiles, 2 exile protectors, 3 protectors, 4 not sure yet */
 const RX4=[165,248,330,440],RY4=[105,155,205,285],RX5=[118,195,268,345,455],RY5=[76,128,175,225,300],
-  RLAB=['SELF-LIKE PARTS','HURT PARTS (EXILES)','EXILE PROTECTORS','PROTECTORS','NOT SURE YET'],
-  ringOf=r=>r==='exile'?1:r==='unknown'?4:3,
+  RLAB=['SELF-LIKE PARTS','HURT PARTS (EXILES)','EXILE PROTECTORS','PROTECTORS','NOT SURE YET','FREE / UNBURDENED'],
+  ringOf=r=>r==='exile'?1:r==='unknown'?4:r==='free'?5:3,
   PROT=['manager','firefighter','protector'],
   /* exile plus any protector role sits on its own lighter ring, between exiles and protectors.
      Self-like is a role, not a place: it never sets the ring. A Self-like part sits where its other roles put it,
      unless the person picks a ring for it (slRing). Only a part made from the Self panel's agenda button starts on ring 0. */
-  ringOfP=p=>{if(isSL(p)&&Number.isInteger(p.slRing)&&p.slRing>=0&&p.slRing<=4)return p.slRing;
+  ringOfP=p=>{if(Number.isInteger(p.slRing)&&p.slRing>=0&&p.slRing<=5&&(p.slRing||isSL(p)))return p.slRing;
     const rs=[p.role,...(p.alsoActsAs||[])].filter(r=>r!=='selflike'),r0=rs[0]||'unknown';return rs.includes('exile')&&rs.some(r=>PROT.includes(r))?2:ringOf(r0)};
 const lvKey=lv=>lv||'__root';
 const slOn=lv=>(S.settings.slOn||[]).includes(lvKey(lv));
 /* ring size: with the Self-like ring showing, every other ring sits one step further out */
-const ringR=(k,lv,force)=>(force||slOn(lv))?[RX5[k],RY5[k]]:[RX4[Math.max(0,k-1)],RY4[Math.max(0,k-1)]];
+/* ring 5, free and unburdened parts, sits outside everything and only shows once a part is on it */
+const rad=(k,sl)=>k===5?(sl?[565,375]:[550,360]):sl?[RX5[k],RY5[k]]:[RX4[Math.max(0,k-1)],RY4[Math.max(0,k-1)]];
+const ringR=(k,lv,force)=>rad(k,force||slOn(lv));
 /* the Self-like ring appears on a map level when a part first sits on it, and goes when none does; the other parts move out or back in, keeping their angle */
 function syncSL(){const on=new Set(S.settings.slOn||[]),lvs=new Set([...S.parts.map(p=>lvKey(p.parentId)),...on]);let ch=false;
   for(const L of lvs){const lv=L==='__root'?null:L,has=S.parts.some(p=>!p.archived&&lvKey(p.parentId)===L&&ringOfP(p)===0),was=on.has(L);if(has===was)continue;
     for(const p of S.parts){if(p.archived||lvKey(p.parentId)!==L||!p.pos.orbit)continue;const k=ringOfP(p);if(k===0)continue;
-      const a=has?[RX4[k-1],RY4[k-1]]:[RX5[k],RY5[k]],b=has?[RX5[k],RY5[k]]:[RX4[k-1],RY4[k-1]];
+      const a=rad(k,!has),b=rad(k,has);
       p.pos.orbit={x:Math.round(CX+(p.pos.orbit.x-CX)*b[0]/a[0]),y:Math.round(CY+(p.pos.orbit.y-CY)*b[1]/a[1])}}
     has?on.add(L):on.delete(L);ch=true;
     /* a new Self-like ring brings the ring labels back until 3 more parts are added to the map */
@@ -942,7 +947,7 @@ function goInner(id){inner=id&&part(id)?id:null;sel.clear();pinned.clear();multi
 /* move a part inside another (or out, with to=null). One undo step covers it */
 function setParent(id,to){const p=part(id);if(!p)return;to=to||null;if(to&&(to===id||inSub(to,id)))return;if((p.parentId||null)===to)return;stateUndo(to?'move inside':'move out');p.parentId=to;placeNew(p);if(S.settings.layout==='free'||p.pos.free)p.pos.free={...p.pos.orbit};pinned.add(to);touched();renderAll()}
 function placeNew(p){const k=ringOfP(p),lv=p.parentId||null,n=S.parts.filter(q=>!q.archived&&q!==p&&(q.parentId||null)===lv&&ringOfP(q)===k).length,a=n*2.39996-Math.PI/2,[rx,ry]=ringR(k,lv,k===0);p.pos.orbit={x:Math.round(CX+Math.cos(a)*rx),y:Math.round(CY+Math.sin(a)*ry)};if(S.settings.layout==='free')p.pos.free={...p.pos.orbit}}
-function layoutOrbit(){syncSL();for(const lv of new Set(S.parts.map(p=>p.parentId||null)))for(const k of [0,1,2,3,4]){const g=S.parts.filter(p=>!p.archived&&(p.parentId||null)===lv&&ringOfP(p)===k).sort((a,b)=>a.role.localeCompare(b.role)||a.name.localeCompare(b.name)),n=g.length,st=n>(k===0?6:k===1?8:k===2?11:14),[rx,ry]=ringR(k,lv,k===0);
+function layoutOrbit(){syncSL();for(const lv of new Set(S.parts.map(p=>p.parentId||null)))for(const k of [0,1,2,3,4,5]){const g=S.parts.filter(p=>!p.archived&&(p.parentId||null)===lv&&ringOfP(p)===k).sort((a,b)=>a.role.localeCompare(b.role)||a.name.localeCompare(b.name)),n=g.length,st=n>(k===0?6:k===1?8:k===2?11:14),[rx,ry]=ringR(k,lv,k===0);
   g.forEach((p,i)=>{const a=i/n*2*Math.PI-Math.PI/2+k*.3,s=st&&i%2?1.17:1;p.pos.orbit={x:Math.round(CX+Math.cos(a)*rx*s),y:Math.round(CY+Math.sin(a)*ry*s)}})}}
 function addRel(from,to,type){const T=TYPES[type];let f=from,t=to;if(!T.dir&&f>t)[f,t]=[t,f];
   const r={id:uid('r_'),type,from:f,to:t,drawn:[from,to],intensity:2,status:'active',permission:'not-asked',issue:'',label:'',note:'',directed:true,createdIn:cur().id};
@@ -1227,9 +1232,10 @@ function detailsHTML(p){const ro=view.mode!=='live';
   const roleN=r=>r==='unknown'?'Not sure yet':esc(rname(r));
   return `${ro?'<p class="note">You are looking back at an earlier session on the map. This sheet shows the part as it is now.</p>':''}
   ${ro?'':`<div class="tb" style="margin:0"><button type="button" data-a="showmap">Show on the map</button></div>`}
+  ${!ro&&['Unburdened','Integrated'].includes(stageOf(p))&&ringOfP(p)!==5&&!p.freeNo?`<div class="box" style="gap:8px"><p class="hint" style="margin:0">${esc(p.name||'This part')} is unburdened. Move them to the Free ring?</p><div class="tb" style="margin:0"><button type="button" data-a="slring" data-v="5">Move to the Free ring</button><button type="button" data-a="freeno">Not now</button></div></div>`:''}
   <div><span class="fl">Role (optional, pick any that fit)</span><div class="chips" role="group" aria-label="Role">${ROLES.map(r=>{const on=r==='unknown'?p.role==='unknown':(p.role===r||(p.alsoActsAs||[]).includes(r));return `<button type="button" class="chip" data-a="role" data-v="${r}" aria-pressed="${on}"><span class="dot" style="background:${RC[r]}"></span>${roleN(r)}</button>`}).join('')}</div>
-    ${p.role!=='unknown'?`<p class="hint" style="margin:4px 0 0">${isSL(p)?'Self-like is a role, not a place, so it doesn’t move the part. Pick its ring below if you want it somewhere else. It shows a dashed Self-coloured outline.':ringOfP(p)===2?'Exile plus a protector role puts it on the lighter exile protector ring. The other roles show as thin rings around the part.':(p.alsoActsAs||[]).length?`${esc(rname(p.role))} was picked first, so it sets the ring. The others show as thin rings around the part.`:'Tap a chosen role again to remove it.'}</p>
-    ${isSL(p)?`<div style="margin-top:10px"><span class="fl">Ring</span><div class="chips" role="group" aria-label="Ring">${RLAB.map((l,k)=>`<button type="button" class="chip" data-a="slring" data-v="${k}" aria-pressed="${ringOfP(p)===k}">${k?esc(l.charAt(0)+l.slice(1).toLowerCase()):'Self-like ring'}</button>`).join('')}</div></div>`:''}
+    ${p.role!=='unknown'?`<p class="hint" style="margin:4px 0 0">${isSL(p)?'Self-like is a role, not a place, so it doesn’t move the part. Pick its ring below if you want it somewhere else. It shows a dashed Self-coloured outline.':isFree(p)?'Free parts are neither protecting nor wounded. A part with Free picked first sits on the outer Free ring. Pick another ring below if you want.':ringOfP(p)===2?'Exile plus a protector role puts it on the lighter exile protector ring. The other roles show as thin rings around the part.':(p.alsoActsAs||[]).length?`${esc(rname(p.role))} was picked first, so it sets the ring. The others show as thin rings around the part.`:'Tap a chosen role again to remove it.'}</p>
+    ${isSL(p)||isFree(p)||p.slRing!=null?`<div style="margin-top:10px"><span class="fl">Ring</span><div class="chips" role="group" aria-label="Ring">${RLAB.map((l,k)=>`<button type="button" class="chip" data-a="slring" data-v="${k}" aria-pressed="${ringOfP(p)===k}">${k===5?'Free / unburdened':k?esc(l.charAt(0)+l.slice(1).toLowerCase()):'Self-like ring'}</button>`).join('')}</div></div>`:''}
     <details class="opt" data-k="rolemore" style="margin-top:8px"><summary>Certainty</summary><div>
     <div class="seg">${sa('cert','tentative',p.roleCertainty,'Tentative')+sa('cert','confirmed',p.roleCertainty,'Confirmed')}</div>
     </div></details>`:''}</div>
@@ -1340,6 +1346,7 @@ sheet.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b
   else if(a==='role'){const cur=p.role==='unknown'?[]:[p.role,...(p.alsoActsAs||[]).filter(r=>r!==p.role&&r!=='unknown')];let nx;if(v==='unknown'){if(!cur.length)return;nx=[]}else nx=cur.includes(v)?cur.filter(r=>r!==v):[...cur,v];const nr=nx[0]||'unknown',na=nx.slice(1);
     const nk=ringOfP(Object.assign({},p,{role:nr,alsoActsAs:na}));if(ringOfP(p)!==nk&&S.settings.layout!=='free'){const k=nk,n=S.parts.filter(q=>!q.archived&&q.id!==p.id&&(q.parentId||null)===(p.parentId||null)&&ringOfP(q)===k).length,an=n*2.39996-Math.PI/2,[rx,ry]=ringR(k,p.parentId||null,k===0);p.pos.orbit={x:Math.round(CX+Math.cos(an)*rx),y:Math.round(CY+Math.sin(an)*ry)}}
     act();commit('part',p.id,'role',nr);commit('part',p.id,'alsoActsAs',na);renderSheet();return}
+  else if(a==='freeno'){commit('part',p.id,'freeNo',true);renderSheet();return}
   else if(a==='slring'){const k=+v,base=ringOfP(Object.assign({},p,{slRing:null}));if(ringOfP(p)===k)return;
     if(S.settings.layout!=='free'){const lv=p.parentId||null,n=S.parts.filter(q=>!q.archived&&q.id!==p.id&&(q.parentId||null)===lv&&ringOfP(q)===k).length,an=n*2.39996-Math.PI/2,[rx,ry]=ringR(k,lv,k===0);p.pos.orbit={x:Math.round(CX+Math.cos(an)*rx),y:Math.round(CY+Math.sin(an)*ry)}}
     commit('part',p.id,'slRing',k===base?null:k);renderSheet();return}
@@ -1380,7 +1387,7 @@ $('#tundo').onclick=()=>{hideToast();undo()};
 /* ================= legend, settings, timeline ================= */
 function lineSample(k){const T=TYPES[k];return k==='polarized'?`<svg viewBox="0 0 30 12"><path d="M1 6q3.5-5 7 0t7 0t7 0t7 0" fill="none" stroke="${T.c}" stroke-width="2"/></svg>`:`<svg viewBox="0 0 30 12"><line x1="1" y1="6" x2="${T.dir?23:29}" y2="6" stroke="${T.c}" stroke-width="${k==='linked'?1.2:2}" ${T.dash?`stroke-dasharray="${T.dash}"`:''}/>${T.dir?`<path d="M22 2L29 6L22 10z" fill="${T.c}"/>`:''}</svg>`}
 function renderLegend(){const h=S.settings.hiddenTypes;$('#legend').innerHTML=Object.keys(TYPES).map(k=>`<button type="button" data-lt="${k}" aria-pressed="${!h.includes(k)}" title="${esc(TYPES[k].d)}">${lineSample(k)}${TYPES[k].n}</button>`).join('')+`<button type="button" data-lx="showResolved" aria-pressed="${S.settings.showResolved}">Show resolved</button><button type="button" data-lx="selfLines" aria-pressed="${S.settings.selfLines}"><svg viewBox="0 0 30 12"><line x1="1" y1="6" x2="29" y2="6" stroke="${TH.selfUi}" stroke-width="1.5" stroke-opacity=".6"/></svg>Self trust lines</button>`;
-  $('#roleKey').innerHTML=ROLES.map(r=>`<span><span class="dot" style="background:${RC[r]}"></span>${esc(rname(r))}</span>`).join('')+`<span>Rings from Self outward: Self-like parts (only once one is placed there), exiles, exile protectors (lighter ring), protectors, not sure yet</span><span>Dashed Self-coloured outline: Self-like</span><span>Dashed border: tentative role</span><span>Ring segments: steps reached</span><span>Dotted halo: not yet approached</span><span><span class="dot" style="background:${TH.danger}"></span>Blending in latest reading</span>`}
+  $('#roleKey').innerHTML=ROLES.map(r=>`<span><span class="dot" style="background:${RC[r]}"></span>${esc(rname(r))}</span>`).join('')+`<span>Rings from Self outward: Self-like parts (only once one is placed there), exiles, exile protectors (lighter ring), protectors, not sure yet, free or unburdened parts (only once one is placed there)</span><span>Dashed Self-coloured outline: Self-like</span><span>Dashed border: tentative role</span><span>Ring segments: steps reached</span><span>Dotted halo: not yet approached</span><span><span class="dot" style="background:${TH.danger}"></span>Blending in latest reading</span>`}
 $('#legend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.lt){const h=new Set(S.settings.hiddenTypes);h.has(b.dataset.lt)?h.delete(b.dataset.lt):h.add(b.dataset.lt);S.settings.hiddenTypes=[...h]}else S.settings[b.dataset.lx]=!S.settings[b.dataset.lx];touched();renderLegend();drawMap()});
 function lookHTML(){const L=lookOf(),m=schemeNow();
   return `<div class="col cw"><span>Colour theme</span><div class="thms">${THEMES.map(t=>{const c=t.modes[m];return `<button type="button" class="thm" data-theme="${t.id}" aria-pressed="${L.theme===t.id}" style="background:${c.card};color:${c.ink};border-color:${L.theme===t.id?c.acc:c.bd}"><span class="tsw" aria-hidden="true">${[c.self,c.roles.manager,c.roles.firefighter,c.roles.exile,c.roles.protector].map(x=>`<i style="background:${x}"></i>`).join('')}</span>${esc(t.name)}${t.id===THEME_DEF?' <small>(default)</small>':''}</button>`}).join('')}</div>
